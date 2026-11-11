@@ -146,7 +146,7 @@ async function sendEmailViaSMTP(
 
   console.log(`Connecting to ${smtpHost}:${smtpPort}...`);
   
-  const conn = await Deno.connect({
+  let conn = await Deno.connect({
     hostname: smtpHost,
     port: smtpPort,
   });
@@ -179,6 +179,13 @@ async function sendEmailViaSMTP(
     console.log(`< ${greeting.trim()}`);
 
     // EHLO
+    await sendCommand(`EHLO localhost`, "250");
+
+    // Submission on port 587 requires STARTTLS before authentication.
+    await sendCommand("STARTTLS", "220");
+    conn = await Deno.startTls(conn, { hostname: smtpHost });
+
+    // EHLO again after TLS negotiation so the server advertises AUTH.
     await sendCommand(`EHLO localhost`, "250");
 
     // AUTH LOGIN

@@ -82,18 +82,7 @@ export default function EnrollmentModal({ isOpen, onClose, course }: EnrollmentM
     setIsSubmitting(true);
 
     try {
-      // Enviar email com todos os dados
-      await sendEnrollmentEmail({
-        courseName: course.title,
-        courseDate: course.course_date || 'A informar',
-        enrollmentType: type,
-        dadosGerais,
-        responsavelInscricao,
-        responsavelPagamento,
-        participantes,
-      });
-
-      // Salvar no banco de dados para cada participante
+      // Salvar no banco primeiro para não perder a inscrição se o SMTP falhar.
       for (const participante of participantes) {
         const telefone = participante.telefone_celular || dadosGerais.telefone_celular;
         const email = participante.email || dadosGerais.email;
@@ -135,6 +124,17 @@ export default function EnrollmentModal({ isOpen, onClose, course }: EnrollmentM
           console.error('Error saving enrollment:', enrollError);
         }
       }
+
+      // Enviar o e-mail depois que a inscrição já estiver persistida.
+      await sendEnrollmentEmail({
+        courseName: course.title,
+        courseDate: course.course_date || 'A informar',
+        enrollmentType: type,
+        dadosGerais,
+        responsavelInscricao,
+        responsavelPagamento,
+        participantes,
+      });
 
       toast({
         title: "Inscrição enviada com sucesso!",
