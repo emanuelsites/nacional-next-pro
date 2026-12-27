@@ -223,12 +223,14 @@ export async function sendEnrollmentEmail(data: {
   };
   participantes: Participante[];
 }): Promise<void> {
-  const { error } = await supabase.functions.invoke('send-enrollment-email', {
-    body: data,
+  const response = await fetch('/api/send-enrollment-email', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
   });
-  
-  if (error) {
-    console.error('Error sending enrollment email:', error);
-    throw error;
+
+  if (!response.ok) {
+    const result = await response.json().catch(() => ({}));
+    throw new Error(result.error || 'Não foi possível enviar a ficha por e-mail.');
   }
 }
