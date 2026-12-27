@@ -84,8 +84,18 @@ export default function EnrollmentModal({ isOpen, onClose, course }: EnrollmentM
     setIsSubmitting(true);
 
     try {
-      // Salvar no banco primeiro para não perder a inscrição se o SMTP falhar.
-      let savedEnrollments = 0;
+      // O e-mail é o caminho principal da inscrição; o banco é apenas um registro auxiliar.
+      await sendEnrollmentEmail({
+        courseName: course.title,
+        courseDate: schedule.map((item) => `${item.date} — ${item.location}`).join(' | '),
+        enrollmentType: type,
+        dadosGerais,
+        responsavelInscricao,
+        responsavelPagamento,
+        participantes,
+      });
+
+      // Tentar registrar no banco depois do envio, sem bloquear a confirmação por e-mail.
       for (const participante of participantes) {
         const telefone = participante.telefone_celular || dadosGerais.telefone_celular;
         const email = participante.email || dadosGerais.email;
@@ -123,26 +133,10 @@ export default function EnrollmentModal({ isOpen, onClose, course }: EnrollmentM
             responsavel_telefone: responsavelInscricao.telefone_celular,
             responsavel_email: responsavelInscricao.email,
           });
-          savedEnrollments += 1;
         } catch (enrollError) {
           console.error('Error saving enrollment:', enrollError);
         }
       }
-
-      if (savedEnrollments === 0) {
-        throw new Error('Nenhuma inscrição foi salva.');
-      }
-
-      // Enviar o e-mail depois que a inscrição já estiver persistida.
-      await sendEnrollmentEmail({
-        courseName: course.title,
-        courseDate: schedule.map((item) => `${item.date} — ${item.location}`).join(' | '),
-        enrollmentType: type,
-        dadosGerais,
-        responsavelInscricao,
-        responsavelPagamento,
-        participantes,
-      });
 
       toast({
         title: "Inscrição enviada com sucesso!",
