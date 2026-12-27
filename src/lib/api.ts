@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { sortCoursesChronologically } from "@/lib/courseSchedule";
 
 export interface Course {
   id: string;
@@ -71,7 +72,7 @@ export async function fetchCourses(): Promise<Course[]> {
     .order('created_at', { ascending: false });
   
   if (error) throw error;
-  return data || [];
+  return sortCoursesChronologically(data || []);
 }
 
 export async function fetchActiveCourses(): Promise<Course[]> {
@@ -82,7 +83,7 @@ export async function fetchActiveCourses(): Promise<Course[]> {
     .order('created_at', { ascending: false });
   
   if (error) throw error;
-  return data || [];
+  return sortCoursesChronologically(data || []);
 }
 
 export async function fetchCourseById(id: string): Promise<Course | null> {

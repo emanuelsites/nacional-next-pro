@@ -14,29 +14,9 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Clock, MapPin, User, Award, ArrowLeft, Calendar, BookOpen, Target, Printer, Share2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { fetchCourseBySlug, Course } from '@/lib/api';
+import { getCourseSchedule } from '@/lib/courseSchedule';
 
-interface LocationDate {
-  location: string;
-  date: string;
-}
 
-// Parse location/date JSON or return as simple string
-function parseLocationDates(location: string | null, courseDate: string | null): LocationDate[] {
-  if (!location) {
-    return [{ location: 'Online', date: courseDate || 'A informar' }];
-  }
-  
-  try {
-    const parsed = JSON.parse(location);
-    if (Array.isArray(parsed)) {
-      return parsed;
-    }
-  } catch {
-    // Not JSON, return as simple location/date pair
-  }
-  
-  return [{ location: location, date: courseDate || 'A informar' }];
-}
 
 export default function CursoDetalhe() {
   const { slug } = useParams();
@@ -50,7 +30,7 @@ export default function CursoDetalhe() {
   // Parse location and dates
   const locationDates = useMemo(() => {
     if (!course) return [];
-    return parseLocationDates(course.location, course.course_date);
+    return getCourseSchedule(course.location, course.course_date);
   }, [course]);
 
   // Scroll to top when component mounts or slug changes
@@ -65,7 +45,8 @@ export default function CursoDetalhe() {
   const handleShareWhatsApp = () => {
     if (!course) return;
     const url = window.location.href;
-    const text = `Confira este curso: *${course.title}*\n\n📅 Data: ${course.course_date || 'A informar'}\n⏱️ Carga Horária: ${course.duration || 'A informar'}\n📍 Local: ${course.location || 'Online'}\n\n${url}`;
+    const schedule = getCourseSchedule(course.location, course.course_date);
+    const text = `Confira este curso: *${course.title}*\n\n📅 ${schedule.map((item) => `${item.date} — ${item.location}`).join(' | ')}\n⏱️ Carga Horária: ${course.duration || 'A informar'}\n\n${url}`;
     const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
     window.open(whatsappUrl, '_blank');
   };

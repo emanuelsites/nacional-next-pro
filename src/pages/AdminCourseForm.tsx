@@ -183,14 +183,15 @@ export default function AdminCourseForm() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Store location data as JSON string for multiple entries, or simple string for single
-    const locationData = locationDates.length === 1 
-      ? locationDates[0].location 
-      : JSON.stringify(locationDates);
-    
-    const dateData = locationDates.length === 1 
-      ? locationDates[0].date 
-      : JSON.stringify(locationDates.map(ld => ld.date));
+    // Keep the dedicated date/location fields backward-compatible while preserving pairs.
+    const filledLocationDates = locationDates.filter((item) => item.location.trim() || item.date.trim());
+    const normalizedLocationDates = filledLocationDates.length > 0 ? filledLocationDates : [{ location: 'Online', date: 'A informar' }];
+    const locationData = normalizedLocationDates.length === 1
+      ? normalizedLocationDates[0].location.trim()
+      : JSON.stringify(normalizedLocationDates.map(({ location }) => ({ location: location.trim(), date: '' })));
+    const dateData = normalizedLocationDates.length === 1
+      ? normalizedLocationDates[0].date.trim()
+      : JSON.stringify(normalizedLocationDates.map(({ date }) => date.trim()));
 
     const submitData = {
       ...formData,
@@ -324,7 +325,7 @@ export default function AdminCourseForm() {
         {/* Local e Data - Multiple entries */}
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <Label>Local e Data</Label>
+            <Label>Informações do curso: data e local</Label>
             <Button 
               type="button" 
               variant="outline" 
@@ -351,7 +352,7 @@ export default function AdminCourseForm() {
                     />
                   </div>
                   <div>
-                    <Label htmlFor={`date-${index}`} className="text-xs text-muted-foreground">Data e Horário</Label>
+                    <Label htmlFor={`date-${index}`} className="text-xs text-muted-foreground">Data do curso</Label>
                     <Input 
                       id={`date-${index}`}
                       value={item.date} 

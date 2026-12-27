@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -7,42 +7,7 @@ import { Button } from '@/components/ui/button';
 import { fetchActiveCourses, Course } from '@/lib/api';
 import EditableCourseField from '@/components/visual-editor/EditableCourseField';
 
-interface LocationDate {
-  location: string;
-  date: string;
-}
-
-// Parse location/date JSON and return formatted string for display
-function formatLocationDateForDisplay(location: string | null, courseDate: string | null): string {
-  if (!location) {
-    return courseDate || 'A informar';
-  }
-  
-  try {
-    const parsed = JSON.parse(location);
-    if (Array.isArray(parsed) && parsed.length > 0) {
-      // Return first location/date pair formatted nicely
-      const first = parsed[0] as LocationDate;
-      const parts: string[] = [];
-      if (first.location) parts.push(first.location);
-      if (first.date) parts.push(first.date);
-      
-      // If there are more locations, indicate that
-      if (parsed.length > 1) {
-        return `${parts.join(' • ')} (+${parsed.length - 1} turma${parsed.length > 2 ? 's' : ''})`;
-      }
-      return parts.join(' • ');
-    }
-  } catch {
-    // Not JSON, return as-is
-  }
-  
-  // Simple format: combine location and date
-  const parts: string[] = [];
-  if (location) parts.push(location);
-  if (courseDate) parts.push(courseDate);
-  return parts.join(' • ') || 'A informar';
-}
+import { formatCourseSchedule, getFirstCourseSchedule } from '@/lib/courseSchedule';
 
 export default function HeroCarousel() {
   const { data: courses = [], isLoading } = useQuery<Course[]>({ 
@@ -99,7 +64,7 @@ export default function HeroCarousel() {
   }
 
   const currentCourse = carouselCourses[currentIndex];
-  const formattedLocationDate = formatLocationDateForDisplay(currentCourse.location, currentCourse.course_date);
+  const formattedLocationDate = formatCourseSchedule(getFirstCourseSchedule(currentCourse.location, currentCourse.course_date));
 
   return (
     <section className="relative h-[80vh] min-h-[600px] overflow-hidden">
@@ -129,8 +94,13 @@ export default function HeroCarousel() {
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 50 }}
             transition={{ duration: 0.5 }}
-            className="max-w-3xl text-background"
+            className="max-w-3xl w-full text-background px-12 sm:px-16 md:px-0"
           >
+
+            <div className="flex flex-wrap gap-2 mb-4">
+              <span className="inline-flex max-w-full rounded-full bg-background/15 border border-background/25 px-3 py-1 text-xs font-semibold backdrop-blur-sm">{currentCourse.modality}</span>
+              {currentCourse.featured && <span className="inline-flex rounded-full bg-primary px-3 py-1 text-xs font-semibold">Destaque</span>}
+            </div>
 
             <motion.h1
               initial={{ opacity: 0, y: 20 }}
@@ -152,10 +122,10 @@ export default function HeroCarousel() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.4 }}
-              className="flex flex-wrap gap-4 mb-6 text-sm text-background/80"
+              className="flex flex-col sm:flex-row sm:flex-wrap gap-2 sm:gap-4 mb-6 text-sm text-background/85"
             >
-              <span className="text-sm">{formattedLocationDate}</span>
-              <span>•</span>
+              <span className="text-sm break-words">{formattedLocationDate}</span>
+              <span className="hidden sm:inline">•</span>
               <EditableCourseField
                 courseId={currentCourse.id}
                 field="duration"

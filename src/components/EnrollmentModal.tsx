@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { createEnrollment, sendEnrollmentEmail, Course } from '@/lib/api';
+import { getCourseSchedule } from '@/lib/courseSchedule';
 
 interface EnrollmentModalProps {
   isOpen: boolean;
@@ -26,6 +27,7 @@ export default function EnrollmentModal({ isOpen, onClose, course }: EnrollmentM
   const [type, setType] = useState<'pessoa_fisica' | 'pessoa_juridica'>('pessoa_fisica');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
+  const schedule = getCourseSchedule(course.location, course.course_date);
 
   // Pessoa Física/Jurídica - Dados da empresa ou pessoa
   const [dadosGerais, setDadosGerais] = useState({
@@ -83,6 +85,7 @@ export default function EnrollmentModal({ isOpen, onClose, course }: EnrollmentM
 
     try {
       // Salvar no banco primeiro para não perder a inscrição se o SMTP falhar.
+      let savedEnrollments = 0;
       for (const participante of participantes) {
         const telefone = participante.telefone_celular || dadosGerais.telefone_celular;
         const email = participante.email || dadosGerais.email;
@@ -120,15 +123,20 @@ export default function EnrollmentModal({ isOpen, onClose, course }: EnrollmentM
             responsavel_telefone: responsavelInscricao.telefone_celular,
             responsavel_email: responsavelInscricao.email,
           });
+          savedEnrollments += 1;
         } catch (enrollError) {
           console.error('Error saving enrollment:', enrollError);
         }
       }
 
+      if (savedEnrollments === 0) {
+        throw new Error('Nenhuma inscrição foi salva.');
+      }
+
       // Enviar o e-mail depois que a inscrição já estiver persistida.
       await sendEnrollmentEmail({
         courseName: course.title,
-        courseDate: course.course_date || 'A informar',
+        courseDate: schedule.map((item) => `${item.date} — ${item.location}`).join(' | '),
         enrollmentType: type,
         dadosGerais,
         responsavelInscricao,
@@ -187,7 +195,7 @@ export default function EnrollmentModal({ isOpen, onClose, course }: EnrollmentM
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            className="bg-background rounded-2xl shadow-2xl w-full max-w-5xl max-h-[95vh] overflow-hidden"
+            className="bg-background rounded-2xl shadow-2xl w-full max-w-5xl max-h-[95vh] overflow-hidden flex flex-col"
           >
             <div className="gradient-primary p-4 sm:p-6">
               <div className="flex items-center justify-between">
@@ -201,12 +209,22 @@ export default function EnrollmentModal({ isOpen, onClose, course }: EnrollmentM
               </div>
             </div>
 
-            <div className="p-4 sm:p-6 overflow-y-auto max-h-[calc(95vh-100px)]">
+            <div className="p-4 sm:p-6 overflow-y-auto flex-1 min-h-0">
               {/* Observação */}
-              <div className="mb-6 p-4 bg-primary/10 border border-primary/20 rounded-lg">
+              <div className="mb-6 p-4 bg-primary/10 border border-primary/20 rounded-lg space-y-3">
                 <p className="text-sm text-foreground">
-                  <strong>Obs:</strong> Por favor, preencha todos os campos da ficha de inscrição. Após o envio, você receberá um e-mail de confirmação.
+                  <strong>Obs:</strong> preencha os campos obrigatórios. Após o envio, você receberá um e-mail de confirmação.
                 </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                  <div className="rounded-lg bg-background/70 p-3 min-w-0">
+                    <span className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground">Data</span>
+                    <span className="block font-semibold break-words">{schedule.map((item) => item.date).join(' • ')}</span>
+                  </div>
+                  <div className="rounded-lg bg-background/70 p-3 min-w-0">
+                    <span className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground">Local</span>
+                    <span className="block font-semibold break-words">{schedule.map((item) => item.location).join(' • ')}</span>
+                  </div>
+                </div>
               </div>
 
               {/* Type Selection */}
