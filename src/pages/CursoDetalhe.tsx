@@ -11,10 +11,10 @@ import EditableCourseImage from '@/components/visual-editor/EditableCourseImage'
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { MapPin, User, Award, ArrowLeft, Calendar, BookOpen, Target, Printer, Share2 } from 'lucide-react';
+import { Clock, MapPin, User, Award, ArrowLeft, Calendar, BookOpen, Target, Printer, Share2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { fetchCourseBySlug, Course } from '@/lib/api';
-import { getCourseSchedule } from '@/lib/courseSchedule';
+import { getCourseSchedule, getScheduleTime } from '@/lib/courseSchedule';
 
 
 
@@ -173,6 +173,9 @@ export default function CursoDetalhe() {
                             <div key={`${item.date}-${item.location}-${index}`} className="border-l-2 border-primary/30 pl-3">
                               <p className="font-semibold text-foreground text-sm">{item.date}</p>
                               <p className="flex items-start gap-1 text-muted-foreground text-xs mt-1"><MapPin className="w-3.5 h-3.5 text-primary shrink-0" />{item.location}</p>
+                              {(item.time || getScheduleTime(item.date)) && (
+                                <p className="flex items-start gap-1 text-muted-foreground text-xs mt-1"><Clock className="w-3.5 h-3.5 text-primary shrink-0" />{item.time || getScheduleTime(item.date)}</p>
+                              )}
                             </div>
                           ))}
                         </div>

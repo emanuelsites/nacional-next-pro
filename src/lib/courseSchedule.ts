@@ -37,7 +37,7 @@ export function getCourseSchedule(
     const parsedDate = JSON.parse(rawDate);
     if (Array.isArray(parsedDate)) {
       dates = parsedDate.map((item) => typeof item === 'object' && item !== null ? asText((item as { date?: unknown }).date) : asText(item));
-      times = parsedDate.map((item) => typeof item === 'object' && item !== null ? asText((item as { time?: unknown }).time) : '');
+      times = parsedDate.map((item) => typeof item === 'object' && item !== null ? asText((item as { time?: unknown }).time) : getScheduleTime(asText(item)));
     } else if (parsedDate && typeof parsedDate === 'object') {
       const item = parsedDate as { date?: unknown; time?: unknown };
       dates = [asText(item.date)];
@@ -49,6 +49,7 @@ export function getCourseSchedule(
 
   if (locations.length === 0 && rawLocation) locations = [rawLocation];
   if (dates.length === 0 && rawDate) dates = [rawDate];
+  if (times.length === 0 && rawDate) times = [getScheduleTime(rawDate)];
 
   const count = Math.max(locations.length, dates.length, 1);
   return Array.from({ length: count }, (_, index) => ({

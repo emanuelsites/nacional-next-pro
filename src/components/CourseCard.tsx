@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { CalendarDays, Clock, MapPin } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Course } from '@/lib/api';
 import { Button } from '@/components/ui/button';
@@ -7,6 +8,7 @@ import EnrollmentModal from './EnrollmentModal';
 import EditableCourseField from './visual-editor/EditableCourseField';
 import { useVisualEditor } from '@/contexts/VisualEditorContext';
 import { useAuth } from '@/contexts/AuthContext';
+import { getCourseSchedule, getScheduleTime } from '@/lib/courseSchedule';
 
 interface CourseCardProps {
   course: Course;
@@ -18,6 +20,7 @@ export default function CourseCard({ course, index = 0 }: CourseCardProps) {
   const { isEditing } = useVisualEditor();
   const { isAdmin } = useAuth();
   const canEdit = isEditing && isAdmin;
+  const schedule = getCourseSchedule(course.location, course.course_date);
 
   return (
     <>
@@ -54,6 +57,24 @@ export default function CourseCard({ course, index = 0 }: CourseCardProps) {
               </h3>
             </Link>
           )}
+
+          <div className="rounded-xl bg-muted/60 border border-border/70 p-3 text-xs">
+            <div className="space-y-3">
+              {schedule.map((item, scheduleIndex) => {
+                const time = item.time || getScheduleTime(item.date);
+                return (
+                  <div key={`${item.date}-${item.location}-${scheduleIndex}`} className="grid grid-cols-[auto_1fr] gap-2 text-foreground">
+                    <CalendarDays className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                    <div className="min-w-0 space-y-1">
+                      <p className="font-semibold break-words">{item.date}</p>
+                      <p className="flex items-start gap-1 text-muted-foreground"><MapPin className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />{item.location}</p>
+                      {time && <p className="flex items-start gap-1 text-muted-foreground"><Clock className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />{time}</p>}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
 
           <div className="flex gap-2 pt-2">
             <Link to={`/curso/${course.slug}`} className="flex-1">
