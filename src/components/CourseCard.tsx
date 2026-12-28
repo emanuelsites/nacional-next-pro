@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarDays, Clock, MapPin } from 'lucide-react';
+import { CalendarDays, MapPin } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Course } from '@/lib/api';
 import { Button } from '@/components/ui/button';
@@ -9,7 +9,7 @@ import EnrollmentModal from './EnrollmentModal';
 import EditableCourseField from './visual-editor/EditableCourseField';
 import { useVisualEditor } from '@/contexts/VisualEditorContext';
 import { useAuth } from '@/contexts/AuthContext';
-import { getCourseSchedule, getScheduleTime } from '@/lib/courseSchedule';
+import { getCourseSchedule } from '@/lib/courseSchedule';
 
 interface CourseCardProps {
   course: Course;
@@ -98,9 +98,6 @@ export default function CourseCard({ course, index = 0 }: CourseCardProps) {
                     <span className="block text-[10px] uppercase tracking-wide text-muted-foreground">Data</span>
                     <span className="font-semibold break-words">{item.date}</span>
                     <span className="flex items-start gap-1 mt-1 text-muted-foreground"><MapPin className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />{item.location}</span>
-                    {(item.time || getScheduleTime(item.date)) && (
-                      <span className="flex items-start gap-1 mt-1 text-muted-foreground"><Clock className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />{item.time || getScheduleTime(item.date)}</span>
-                    )}
                   </div>
                 </div>
               ))}

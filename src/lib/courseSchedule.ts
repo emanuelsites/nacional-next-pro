@@ -53,7 +53,7 @@ export function getCourseSchedule(
   const count = Math.max(locations.length, dates.length, 1);
   return Array.from({ length: count }, (_, index) => ({
     location: locations[index] || locations[0] || FALLBACK_LOCATION,
-    date: dates[index] || dates[0] || FALLBACK_DATE,
+    date: getScheduleDate(dates[index] || dates[0] || FALLBACK_DATE),
     time: times[index] || times[0] || '',
   })).filter((item, index, items) =>
     index === 0 || item.location !== items[index - 1].location || item.date !== items[index - 1].date || item.time !== items[index - 1].time,
@@ -97,7 +97,14 @@ export function formatCourseSchedule(item: CourseScheduleItem): string {
 
 export function getScheduleTime(date: string | null | undefined): string {
   const value = asText(date);
-  const match = value.match(/(?:das|de|às|as)\s+\d{1,2}(?:h\d{0,2})?\s*(?:(?:às|as|a|-)\s*\d{1,2}(?:h\d{0,2})?)?/i)
-    || value.match(/\b\d{1,2}(?:h\d{0,2})?\s*(?:(?:às|as|a|-)\s*\d{1,2}(?:h\d{0,2})?)?/i);
+  const hour = '\\d{1,2}(?:h\\d{0,2}|:\\d{2})';
+  const match = value.match(new RegExp(`(?:das|de|às|as)\\s+${hour}\\s*(?:(?:às|as|a|-)\\s*${hour})?`, 'i'))
+    || value.match(new RegExp(`\\b${hour}\\s*(?:(?:às|as|a|-)\\s*${hour})?`, 'i'));
   return match?.[0] || '';
+}
+
+export function getScheduleDate(date: string | null | undefined): string {
+  const value = asText(date);
+  const time = getScheduleTime(value);
+  return time ? value.replace(time, '').replace(/\s*[-–—]\s*$/, '').trim() : value;
 }
