@@ -14,7 +14,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Clock, MapPin, User, Award, ArrowLeft, Calendar, BookOpen, Target, Printer, Share2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { fetchCourseBySlug, Course } from '@/lib/api';
-import { getCourseSchedule } from '@/lib/courseSchedule';
+import { getCourseSchedule, getScheduleTime } from '@/lib/courseSchedule';
 
 
 
@@ -160,62 +160,37 @@ export default function CursoDetalhe() {
         {/* Course Info Cards */}
         <section className="py-8 bg-muted/30">
           <div className="container mx-auto px-4">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-                <Card className="h-full">
-                  <CardContent className="pt-6 pb-4">
-                    <div className="flex items-start gap-3">
-                      <Calendar className="w-8 h-8 text-primary flex-shrink-0" />
-                      <div className="flex-1">
-                        <p className="text-xs text-muted-foreground mb-2">Local e Data</p>
-                        <div className="space-y-3">
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+              <Card>
+                <CardContent className="p-5 md:p-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
+                    <div className="xl:col-span-2">
+                      <div className="flex items-start gap-3">
+                        <Calendar className="w-7 h-7 text-primary flex-shrink-0" />
+                        <div className="flex-1 space-y-3">
+                          <p className="text-xs text-muted-foreground uppercase tracking-wide">Datas e locais</p>
                           {locationDates.map((item, index) => (
-                            <div key={index} className="text-sm border-l-2 border-primary/30 pl-3">
-                              <p className="font-semibold text-foreground">{item.location}</p>
-                              <p className="text-muted-foreground text-xs">{item.date}</p>
+                            <div key={`${item.date}-${item.location}-${index}`} className="border-l-2 border-primary/30 pl-3">
+                              <p className="font-semibold text-foreground text-sm">{item.date}</p>
+                              <p className="flex items-start gap-1 text-muted-foreground text-xs mt-1"><MapPin className="w-3.5 h-3.5 text-primary shrink-0" />{item.location}</p>
+                              <p className="flex items-start gap-1 text-muted-foreground text-xs mt-1"><Clock className="w-3.5 h-3.5 text-primary shrink-0" />{getScheduleTime(item.date)}</p>
                             </div>
                           ))}
                         </div>
                       </div>
                     </div>
-                  </CardContent>
-                </Card>
-              </motion.div>
-              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
-                <Card className="text-center h-full">
-                  <CardContent className="pt-6 pb-4">
-                    <Clock className="w-8 h-8 text-primary mx-auto mb-2" />
-                    <p className="text-xs text-muted-foreground mb-1">Carga Horária</p>
-                    <p className="font-semibold text-sm">
-                      <EditableCourseField
-                        courseId={course.id}
-                        field="duration"
-                        currentValue={course.duration || 'A informar'}
-                        as="span"
-                        className="font-semibold"
-                      />
-                    </p>
-                  </CardContent>
-                </Card>
-              </motion.div>
-              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-                <Card className="text-center h-full">
-                  <CardContent className="pt-6 pb-4">
-                    <MapPin className="w-8 h-8 text-primary mx-auto mb-2" />
-                    <p className="text-xs text-muted-foreground mb-1">Modalidade</p>
-                    <p className="font-semibold text-sm">
-                      <EditableCourseField
-                        courseId={course.id}
-                        field="modality"
-                        currentValue={course.modality || 'Online'}
-                        as="span"
-                        className="font-semibold"
-                      />
-                    </p>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground mb-1">Carga horária</p>
+                      <p className="font-semibold text-sm"><EditableCourseField courseId={course.id} field="duration" currentValue={course.duration || 'A informar'} as="span" className="font-semibold" /></p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground mb-1">Modalidade</p>
+                      <p className="font-semibold text-sm"><EditableCourseField courseId={course.id} field="modality" currentValue={course.modality || 'Online'} as="span" className="font-semibold" /></p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </motion.div>
             {/* Instrutor em linha separada */}
             <motion.div 
               initial={{ opacity: 0, y: 20 }} 

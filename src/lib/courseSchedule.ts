@@ -86,3 +86,9 @@ export function sortCoursesChronologically<T extends { location: string | null; 
 export function formatCourseSchedule(item: CourseScheduleItem): string {
   return `${item.location} • ${item.date}`;
 }
+
+export function getScheduleTime(date: string | null | undefined): string {
+  const value = asText(date);
+  const match = value.match(/(?:das|de|às|as)\s+\d{1,2}(?:h\d{0,2})?\s*(?:(?:às|as|a|-)\s*\d{1,2}(?:h\d{0,2})?)?/i);
+  return match?.[0] || 'Horário a informar';
+}

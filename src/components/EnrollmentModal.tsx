@@ -532,7 +532,7 @@ export default function EnrollmentModal({ isOpen, onClose, course }: EnrollmentM
                     <strong>Atenciosamente,</strong>
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    Nacional Treinamentos Eireli-Me<br />
+                    Nacional Treinamentos Limitada<br />
                     CNPJ: 09.380.282/0001-74<br />
                     www.nacionaltreinamentos.com.br<br />
                     (85) 98933-0489 – WhatsApp
