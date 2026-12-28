@@ -42,6 +42,20 @@ export default function CourseCard({ course, index = 0 }: CourseCardProps) {
         </Link>
 
         <div className="p-5 space-y-3">
+          <p className="text-xs text-primary font-medium uppercase tracking-wide">
+            {canEdit ? (
+              <EditableCourseField
+                courseId={course.id}
+                field="category"
+                currentValue={course.category}
+                as="span"
+                className="text-xs text-primary font-medium uppercase tracking-wide"
+              />
+            ) : (
+              course.category
+            )}
+          </p>
+
           {canEdit ? (
             <EditableCourseField
               courseId={course.id}
@@ -63,13 +77,21 @@ export default function CourseCard({ course, index = 0 }: CourseCardProps) {
               {schedule.map((item, scheduleIndex) => {
                 const time = item.time || getScheduleTime(item.date);
                 return (
-                  <div key={`${item.date}-${item.location}-${scheduleIndex}`} className="grid grid-cols-[auto_1fr] gap-2 text-foreground">
-                    <CalendarDays className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-                    <div className="min-w-0 space-y-1">
+                  <div key={`${item.date}-${item.location}-${scheduleIndex}`} className="space-y-2 text-foreground">
+                    <div className="grid grid-cols-[auto_1fr] items-start gap-2">
+                      <CalendarDays className="w-4 h-4 text-primary shrink-0 mt-0.5" />
                       <p className="font-semibold break-words">{item.date}</p>
-                      <p className="flex items-start gap-1 text-muted-foreground"><MapPin className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />{item.location}</p>
-                      {time && <p className="flex items-start gap-1 text-muted-foreground"><Clock className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />{time}</p>}
                     </div>
+                    <div className="grid grid-cols-[auto_1fr] items-start gap-2">
+                      <MapPin className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                      <p className="text-muted-foreground break-words">{item.location}</p>
+                    </div>
+                    {time && (
+                      <div className="grid grid-cols-[auto_1fr] items-start gap-2">
+                        <Clock className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                        <p className="text-muted-foreground break-words">{time}</p>
+                      </div>
+                    )}
                   </div>
                 );
               })}
