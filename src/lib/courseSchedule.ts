@@ -1,6 +1,7 @@
 export interface CourseScheduleItem {
   location: string;
   date: string;
+  time?: string;
 }
 
 const FALLBACK_LOCATION = 'Online';
@@ -19,6 +20,7 @@ export function getCourseSchedule(
 
   let locations: string[] = [];
   let dates: string[] = [];
+  let times: string[] = [];
 
   try {
     const parsedLocation = JSON.parse(rawLocation);
@@ -34,7 +36,12 @@ export function getCourseSchedule(
   try {
     const parsedDate = JSON.parse(rawDate);
     if (Array.isArray(parsedDate)) {
-      dates = parsedDate.map(asText);
+      dates = parsedDate.map((item) => typeof item === 'object' && item !== null ? asText((item as { date?: unknown }).date) : asText(item));
+      times = parsedDate.map((item) => typeof item === 'object' && item !== null ? asText((item as { time?: unknown }).time) : '');
+    } else if (parsedDate && typeof parsedDate === 'object') {
+      const item = parsedDate as { date?: unknown; time?: unknown };
+      dates = [asText(item.date)];
+      times = [asText(item.time)];
     }
   } catch {
     // Legacy plain-text date.
@@ -47,8 +54,9 @@ export function getCourseSchedule(
   return Array.from({ length: count }, (_, index) => ({
     location: locations[index] || locations[0] || FALLBACK_LOCATION,
     date: dates[index] || dates[0] || FALLBACK_DATE,
+    time: times[index] || times[0] || '',
   })).filter((item, index, items) =>
-    index === 0 || item.location !== items[index - 1].location || item.date !== items[index - 1].date,
+    index === 0 || item.location !== items[index - 1].location || item.date !== items[index - 1].date || item.time !== items[index - 1].time,
   );
 }
 
@@ -89,6 +97,7 @@ export function formatCourseSchedule(item: CourseScheduleItem): string {
 
 export function getScheduleTime(date: string | null | undefined): string {
   const value = asText(date);
-  const match = value.match(/(?:das|de|às|as)\s+\d{1,2}(?:h\d{0,2})?\s*(?:(?:às|as|a|-)\s*\d{1,2}(?:h\d{0,2})?)?/i);
-  return match?.[0] || 'Horário a informar';
+  const match = value.match(/(?:das|de|às|as)\s+\d{1,2}(?:h\d{0,2})?\s*(?:(?:às|as|a|-)\s*\d{1,2}(?:h\d{0,2})?)?/i)
+    || value.match(/\b\d{1,2}(?:h\d{0,2})?\s*(?:(?:às|as|a|-)\s*\d{1,2}(?:h\d{0,2})?)?/i);
+  return match?.[0] || '';
 }

@@ -95,10 +95,12 @@ export default function CourseCard({ course, index = 0 }: CourseCardProps) {
                 <div key={`${item.date}-${item.location}-${scheduleIndex}`} className="grid grid-cols-[auto_1fr] gap-2 text-foreground">
                   <CalendarDays className="w-4 h-4 text-primary shrink-0 mt-0.5" />
                   <div className="min-w-0">
-                    <span className="block text-[10px] uppercase tracking-wide text-muted-foreground">Data {schedule.length > 1 ? scheduleIndex + 1 : ''}</span>
+                    <span className="block text-[10px] uppercase tracking-wide text-muted-foreground">Data</span>
                     <span className="font-semibold break-words">{item.date}</span>
                     <span className="flex items-start gap-1 mt-1 text-muted-foreground"><MapPin className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />{item.location}</span>
-                    <span className="flex items-start gap-1 mt-1 text-muted-foreground"><Clock className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />{getScheduleTime(item.date)}</span>
+                    {(item.time || getScheduleTime(item.date)) && (
+                      <span className="flex items-start gap-1 mt-1 text-muted-foreground"><Clock className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />{item.time || getScheduleTime(item.date)}</span>
+                    )}
                   </div>
                 </div>
               ))}

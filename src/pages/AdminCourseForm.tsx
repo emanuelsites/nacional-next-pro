@@ -16,6 +16,7 @@ import { supabase } from '@/integrations/supabase/client';
 interface LocationDate {
   location: string;
   date: string;
+  time: string;
 }
 
 export default function AdminCourseForm() {
@@ -49,7 +50,7 @@ export default function AdminCourseForm() {
   });
 
   const [locationDates, setLocationDates] = useState<LocationDate[]>([
-    { location: '', date: '' }
+    { location: '', date: '', time: '' }
   ]);
 
   const [isGeneratingImage, setIsGeneratingImage] = useState(false);
@@ -91,29 +92,42 @@ export default function AdminCourseForm() {
       console.log('Loading course data:', course);
       
       // Parse existing location and date data
-      let parsedLocationDates: LocationDate[] = [{ location: '', date: '' }];
+      let parsedLocationDates: LocationDate[] = [{ location: '', date: '', time: '' }];
+
+      const extractLegacyTime = (value: string) => {
+        const match = value.match(/(?:das|de|às|as)\s+\d{1,2}(?:h\d{0,2})?\s*(?:(?:às|as|a|-)\s*\d{1,2}(?:h\d{0,2})?)?/i);
+        return match?.[0] || '';
+      };
+
+      const removeLegacyTime = (value: string, time: string) =>
+        time ? value.replace(time, '').replace(/\s*[-–—]\s*$/, '').trim() : value;
       
-      // Try to parse location as JSON array, otherwise use as single entry
+      // Carrega locais e datas em formatos novos e legados.
       try {
-        const locationData = course.location;
-        if (locationData && locationData.startsWith('[')) {
-          const parsed = JSON.parse(locationData);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            parsedLocationDates = parsed.map((item: any) => ({
-              location: item.location || '',
-              date: item.date || ''
-            }));
-          }
-        } else if (locationData || course.course_date) {
-          parsedLocationDates = [{
-            location: course.location || '',
-            date: course.course_date || ''
-          }];
-        }
+        const parsedLocations = course.location?.startsWith('[') ? JSON.parse(course.location) : [course.location || ''];
+        const parsedDates = course.course_date?.startsWith('[') || course.course_date?.startsWith('{')
+          ? JSON.parse(course.course_date)
+          : [course.course_date || ''];
+        const locations = Array.isArray(parsedLocations) ? parsedLocations : [parsedLocations];
+        const dates = Array.isArray(parsedDates) ? parsedDates : [parsedDates];
+        const count = Math.max(locations.length, dates.length, 1);
+
+        parsedLocationDates = Array.from({ length: count }, (_, index) => {
+          const locationItem = locations[index] ?? locations[0] ?? '';
+          const dateItem = dates[index] ?? dates[0] ?? '';
+          const location = typeof locationItem === 'object' ? locationItem.location || '' : locationItem;
+          const rawDate = typeof dateItem === 'object' ? dateItem.date || '' : dateItem;
+          const legacyTime = extractLegacyTime(rawDate);
+          const time = typeof dateItem === 'object' ? dateItem.time || legacyTime : legacyTime;
+          return { location, date: removeLegacyTime(rawDate, time), time };
+        });
       } catch {
+        const rawDate = course.course_date || '';
+        const legacyTime = extractLegacyTime(rawDate);
         parsedLocationDates = [{
           location: course.location || '',
-          date: course.course_date || ''
+          date: removeLegacyTime(rawDate, legacyTime),
+          time: legacyTime,
         }];
       }
 
@@ -134,7 +148,7 @@ export default function AdminCourseForm() {
       
       console.log('Setting form data:', newFormData);
       setFormData(newFormData);
-      setLocationDates(parsedLocationDates.length > 0 ? parsedLocationDates : [{ location: '', date: '' }]);
+      setLocationDates(parsedLocationDates.length > 0 ? parsedLocationDates : [{ location: '', date: '', time: '' }]);
       setFormInitialized(true);
     }
   }, [course, formInitialized]);
@@ -165,7 +179,7 @@ export default function AdminCourseForm() {
   });
 
   const handleAddLocationDate = () => {
-    setLocationDates([...locationDates, { location: '', date: '' }]);
+    setLocationDates([...locationDates, { location: '', date: '', time: '' }]);
   };
 
   const handleRemoveLocationDate = (index: number) => {
@@ -174,7 +188,7 @@ export default function AdminCourseForm() {
     }
   };
 
-  const handleLocationDateChange = (index: number, field: 'location' | 'date', value: string) => {
+  const handleLocationDateChange = (index: number, field: 'location' | 'date' | 'time', value: string) => {
     const updated = [...locationDates];
     updated[index][field] = value;
     setLocationDates(updated);
@@ -185,13 +199,13 @@ export default function AdminCourseForm() {
     
     // Keep the dedicated date/location fields backward-compatible while preserving pairs.
     const filledLocationDates = locationDates.filter((item) => item.location.trim() || item.date.trim());
-    const normalizedLocationDates = filledLocationDates.length > 0 ? filledLocationDates : [{ location: 'Online', date: 'A informar' }];
+    const normalizedLocationDates = filledLocationDates.length > 0 ? filledLocationDates : [{ location: 'Online', date: 'A informar', time: '' }];
     const locationData = normalizedLocationDates.length === 1
       ? normalizedLocationDates[0].location.trim()
-      : JSON.stringify(normalizedLocationDates.map(({ location }) => ({ location: location.trim(), date: '' })));
+      : JSON.stringify(normalizedLocationDates.map(({ location }) => ({ location: location.trim() })));
     const dateData = normalizedLocationDates.length === 1
-      ? normalizedLocationDates[0].date.trim()
-      : JSON.stringify(normalizedLocationDates.map(({ date }) => date.trim()));
+      ? JSON.stringify({ date: normalizedLocationDates[0].date.trim(), time: normalizedLocationDates[0].time.trim() })
+      : JSON.stringify(normalizedLocationDates.map(({ date, time }) => ({ date: date.trim(), time: time.trim() })));
 
     const submitData = {
       ...formData,
@@ -325,7 +339,7 @@ export default function AdminCourseForm() {
         {/* Local e Data - Multiple entries */}
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <Label>Informações do curso: data e local</Label>
+            <Label>Informações do curso: data, horário e local</Label>
             <Button 
               type="button" 
               variant="outline" 
@@ -341,7 +355,7 @@ export default function AdminCourseForm() {
           <div className="space-y-3">
             {locationDates.map((item, index) => (
               <div key={index} className="flex gap-3 items-start p-4 bg-muted/50 rounded-lg border border-border">
-                <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-3">
                   <div>
                     <Label htmlFor={`location-${index}`} className="text-xs text-muted-foreground">Local</Label>
                     <Input 
@@ -352,12 +366,21 @@ export default function AdminCourseForm() {
                     />
                   </div>
                   <div>
-                    <Label htmlFor={`date-${index}`} className="text-xs text-muted-foreground">Data do curso</Label>
+                    <Label htmlFor={`date-${index}`} className="text-xs text-muted-foreground">Data</Label>
                     <Input 
                       id={`date-${index}`}
                       value={item.date} 
                       onChange={(e) => handleLocationDateChange(index, 'date', e.target.value)}
-                      placeholder="Ex: 27 a 29/01/2026 - 08h às 17h"
+                      placeholder="Ex: 27 a 29/01/2026"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor={`time-${index}`} className="text-xs text-muted-foreground">Horário</Label>
+                    <Input
+                      id={`time-${index}`}
+                      value={item.time}
+                      onChange={(e) => handleLocationDateChange(index, 'time', e.target.value)}
+                      placeholder="Ex: 08h às 17h"
                     />
                   </div>
                 </div>
