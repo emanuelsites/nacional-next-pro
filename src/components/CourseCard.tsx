@@ -1,15 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarDays, MapPin } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Course } from '@/lib/api';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import EnrollmentModal from './EnrollmentModal';
 import EditableCourseField from './visual-editor/EditableCourseField';
 import { useVisualEditor } from '@/contexts/VisualEditorContext';
 import { useAuth } from '@/contexts/AuthContext';
-import { getCourseSchedule } from '@/lib/courseSchedule';
 
 interface CourseCardProps {
   course: Course;
@@ -21,7 +18,6 @@ export default function CourseCard({ course, index = 0 }: CourseCardProps) {
   const { isEditing } = useVisualEditor();
   const { isAdmin } = useAuth();
   const canEdit = isEditing && isAdmin;
-  const schedule = getCourseSchedule(course.location, course.course_date);
 
   return (
     <>
@@ -40,39 +36,9 @@ export default function CourseCard({ course, index = 0 }: CourseCardProps) {
           />
           <div className="absolute inset-0 bg-gradient-to-t from-foreground/60 to-transparent" />
           
-          <div className="absolute top-3 left-3 right-3 flex flex-wrap items-start gap-2">
-            <Badge className={`${
-              course.modality === 'Online' 
-                ? 'bg-accent text-accent-foreground' 
-                : course.modality === 'Presencial'
-                ? 'bg-primary text-primary-foreground'
-                : 'bg-secondary text-secondary-foreground'
-            }`}>
-              {course.modality}
-            </Badge>
-            {course.featured && (
-              <Badge className="bg-destructive text-destructive-foreground">
-                Destaque
-              </Badge>
-            )}
-          </div>
         </Link>
 
         <div className="p-5 space-y-3">
-          <p className="text-xs text-primary font-medium uppercase tracking-wide">
-            {canEdit ? (
-              <EditableCourseField
-                courseId={course.id}
-                field="category"
-                currentValue={course.category}
-                as="span"
-                className="text-xs text-primary font-medium uppercase tracking-wide"
-              />
-            ) : (
-              course.category
-            )}
-          </p>
-          
           {canEdit ? (
             <EditableCourseField
               courseId={course.id}
@@ -89,26 +55,7 @@ export default function CourseCard({ course, index = 0 }: CourseCardProps) {
             </Link>
           )}
 
-          <div className="rounded-xl bg-muted/60 border border-border/70 p-3 space-y-3 text-xs">
-            <div className="space-y-2">
-              {schedule.map((item, scheduleIndex) => (
-                <div key={`${item.date}-${item.location}-${scheduleIndex}`} className="grid grid-cols-[auto_1fr] gap-2 text-foreground">
-                  <CalendarDays className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-                  <div className="min-w-0">
-                    <span className="block text-[10px] uppercase tracking-wide text-muted-foreground">Data</span>
-                    <span className="font-semibold break-words">{item.date}</span>
-                    <span className="flex items-start gap-1 mt-1 text-muted-foreground"><MapPin className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />{item.location}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="grid grid-cols-2 gap-2 border-t border-border/70 pt-2">
-              <div><span className="block text-[10px] uppercase tracking-wide text-muted-foreground">Carga horária</span><span className="font-semibold">{course.duration || 'A informar'}</span></div>
-              <div><span className="block text-[10px] uppercase tracking-wide text-muted-foreground">Modalidade</span><span className="font-semibold">{course.modality || 'A informar'}</span></div>
-            </div>
-          </div>
-
-          <div className="flex gap-2 mt-2">
+          <div className="flex gap-2 pt-2">
             <Link to={`/curso/${course.slug}`} className="flex-1">
               <Button variant="outline" size="sm" className="w-full">
                 Ver Detalhes
